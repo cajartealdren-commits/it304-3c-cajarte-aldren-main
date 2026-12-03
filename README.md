@@ -17,7 +17,8 @@ A simple web-based **Museum Collection Catalog** CRUD system built for the **IT3
 
 ## Features
 
-- **Curator Login & Logout:** Session-based authentication (`api/auth.php`) using `password_hash()` and `password_verify()`, with `api/artifacts.php` protected against unauthenticated requests.
+- **Interactive Pull-String Lamp Login & Logout:** Dark-themed login screen featuring an interactive SVG desk lamp (`PullStringLamp.jsx` + `LoginPage.jsx`)—the login form stays hidden while the lamp is OFF, and pulling the string down turns the lamp ON with warm lighting, floating particles, and reveals the glassmorphism login card. Includes Show/Hide password toggle, Remember Me, and PHP session authentication (`api/auth.php`) using `password_hash()` and `password_verify()`, with `api/artifacts.php` protected against unauthenticated requests.
+- **Dark Glassmorphism Dashboard:** Matching dark charcoal and warm gold UI (`App.css`) for the Museum Collection Catalog.
 - **Summary Dashboard:** Live counts for Total Artifacts, Categories, Excellent/Good items, and items marked `Needs Restoration`.
 - **Search & Filter:** Filter artifacts by keyword (accession number, title, origin, gallery, description), category, and condition status.
 - **Artifact CRUD:**
@@ -37,11 +38,16 @@ api/
   config.local.example.php # Local database config template
 frontend/
   src/
-    App.jsx                # Login UI and Museum Collection Catalog
-    App.css                # Styling
+    components/
+      LoginPage.jsx        # Dark glassmorphism login page with Remember Me & toggles
+      LoginPage.css        # Login page styles, animations, and responsive layout
+      PullStringLamp.jsx   # Interactive SVG pull-string desk lamp & light beam
+    App.jsx                # Session handling and Museum Collection Catalog CRUD
+    App.css                # Dark charcoal & gold dashboard styling
     api.js                 # Relative /api/* fetch wrapper
   dist/                    # Production build (commit before pushing)
 database.sql               # Database schema (artifacts, users) and sample data
+LICENSE                    # Copyright © 2026 MC MAN. All Rights Reserved.
 ```
 
 ## Local Setup (XAMPP)
