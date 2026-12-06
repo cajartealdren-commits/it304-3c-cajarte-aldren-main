@@ -100,4 +100,4 @@ Commit the updated `frontend/dist/` folder along with your changes.
 
 ## License & Copyright
 
-Copyright © 2026 **MC MAN**. All Rights Reserved.
+Copyright © 2026 **MC**. All Rights Reserved.
