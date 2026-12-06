@@ -14,6 +14,7 @@ CREATE TABLE artifacts (
   condition_status ENUM('Excellent', 'Good', 'Fair', 'Needs Restoration') NOT NULL DEFAULT 'Good',
   acquisition_year SMALLINT UNSIGNED NULL,
   description TEXT,
+  image_path VARCHAR(255) NULL DEFAULT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -97,7 +98,10 @@ CREATE TABLE users (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Default login: admin / admin123
+-- Default logins:
+--   Curator:   admin / admin123
+--   Visitor:   visitor / visitor123 (view-only)
 INSERT INTO users (username, full_name, password_hash, role) VALUES
-  ('admin', 'Museum Curator', '$2y$10$RpFD5KDCvqWTd/R9gZFMVeYODoO/B.YPswEsXLi54jx13LzfyRdW2', 'Curator');
+  ('admin', 'Museum Curator', '$2y$10$RpFD5KDCvqWTd/R9gZFMVeYODoO/B.YPswEsXLi54jx13LzfyRdW2', 'Curator'),
+  ('visitor', 'Museum Visitor', '$2y$10$E705R9RskpZ06Yr13StTKuSP7.ZJ/1RPIAsLtiyx6L6dzKInkQhfy', 'Visitor');
 

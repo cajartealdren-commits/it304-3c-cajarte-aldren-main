@@ -180,7 +180,8 @@ export default function LoginPage({
             </form>
 
             <div className="demo-credentials">
-              Default curator account: <code>admin</code> / <code>admin123</code>
+              <div>Curator: <code>admin</code> / <code>admin123</code></div>
+              <div>Visitor (View Only): <code>visitor</code> / <code>visitor123</code></div>
             </div>
           </div>
         </section>

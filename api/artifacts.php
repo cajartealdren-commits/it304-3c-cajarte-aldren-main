@@ -23,6 +23,8 @@ function validate_artifact(array $in): array {
     $galleryLocation = trim((string)($in['gallery_location'] ?? ''));
     $conditionStatus = trim((string)($in['condition_status'] ?? 'Good'));
     $description = trim((string)($in['description'] ?? ''));
+    $imagePath = trim((string)($in['image_path'] ?? ''));
+    $imagePath = $imagePath === '' ? null : $imagePath;
 
     $rawYear = $in['acquisition_year'] ?? null;
     $acquisitionYear = null;
@@ -58,6 +60,9 @@ function validate_artifact(array $in): array {
     if (!in_array($conditionStatus, VALID_CONDITIONS, true)) {
         json_out(['error' => 'Invalid condition status'], 422);
     }
+    if ($imagePath !== null && (!preg_match('/^image\.php\?file=[a-zA-Z0-9._-]+$/', $imagePath) || mb_strlen($imagePath) > 255)) {
+        json_out(['error' => 'Invalid image path'], 422);
+    }
 
     return [
         $accessionNo,
@@ -69,15 +74,20 @@ function validate_artifact(array $in): array {
         $conditionStatus,
         $acquisitionYear,
         $description,
+        $imagePath,
     ];
 }
 
 $method = $_SERVER['REQUEST_METHOD'];
 $id = isset($_GET['id']) ? (int)$_GET['id'] : null;
 
+if ($method !== 'GET' && ($_SESSION['user']['role'] ?? '') !== 'Curator') {
+    json_out(['error' => 'View-only account cannot modify artifacts'], 403);
+}
+
 switch ($method) {
     case 'GET':
-        $sql = 'SELECT id, accession_no, title, category, origin, era, gallery_location, condition_status, acquisition_year, description, created_at, updated_at FROM artifacts';
+        $sql = 'SELECT id, accession_no, title, category, origin, era, gallery_location, condition_status, acquisition_year, description, image_path, created_at, updated_at FROM artifacts';
         $where = [];
         $params = [];
 
@@ -113,8 +123,8 @@ switch ($method) {
         $fields = validate_artifact(json_in());
         try {
             $stmt = db()->prepare(
-                'INSERT INTO artifacts (accession_no, title, category, origin, era, gallery_location, condition_status, acquisition_year, description)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO artifacts (accession_no, title, category, origin, era, gallery_location, condition_status, acquisition_year, description, image_path)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             $stmt->execute($fields);
         } catch (PDOException $e) {
@@ -134,7 +144,7 @@ switch ($method) {
         try {
             $stmt = db()->prepare(
                 'UPDATE artifacts
-                 SET accession_no = ?, title = ?, category = ?, origin = ?, era = ?, gallery_location = ?, condition_status = ?, acquisition_year = ?, description = ?
+                 SET accession_no = ?, title = ?, category = ?, origin = ?, era = ?, gallery_location = ?, condition_status = ?, acquisition_year = ?, description = ?, image_path = ?
                  WHERE id = ?'
             );
             $stmt->execute($fields);

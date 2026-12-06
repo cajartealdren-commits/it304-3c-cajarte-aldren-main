@@ -29,6 +29,7 @@ const EMPTY_FORM = {
   condition_status: 'Good',
   acquisition_year: '',
   description: '',
+  image_path: '',
 }
 
 function conditionBadgeClass(status) {
@@ -62,6 +63,7 @@ export default function App() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [saving, setSaving] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
   const [formError, setFormError] = useState('')
 
   const [viewing, setViewing] = useState(null)
@@ -169,6 +171,7 @@ export default function App() {
       condition_status: item.condition_status || 'Good',
       acquisition_year: item.acquisition_year ?? '',
       description: item.description || '',
+      image_path: item.image_path || '',
     })
     setFormError('')
     setFormOpen(true)
@@ -176,6 +179,24 @@ export default function App() {
 
   function updateField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }))
+  }
+
+  async function handleImageUpload(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingImage(true)
+    setFormError('')
+    try {
+      const fd = new FormData()
+      fd.append('image', file)
+      const res = await api.upload('upload.php', fd)
+      updateField('image_path', res.image_path)
+    } catch (err) {
+      setFormError(err.message)
+    } finally {
+      setUploadingImage(false)
+      e.target.value = ''
+    }
   }
 
   async function handleSubmit(e) {
@@ -237,6 +258,7 @@ export default function App() {
     )
   }
 
+  const isCurator = user?.role === 'Curator'
   const hasFilters = search !== '' || categoryFilter !== 'All' || conditionFilter !== 'All'
 
   return (
@@ -252,14 +274,16 @@ export default function App() {
           <p className="eyebrow">IT304 Final Project</p>
           <h1>Museum Collection Catalog</h1>
           <p className="muted">
-            Manage cataloged museum artifacts, provenance, gallery placement, and condition records.
+            {isCurator
+              ? 'Manage cataloged museum artifacts, provenance, gallery placement, and condition records.'
+              : 'Browse cataloged museum artifacts, provenance, gallery placement, and condition records (View Only).'}
           </p>
         </div>
         <div className="topbar-actions">
           <span className="user-pill">
             {user.full_name} ({user.role})
           </span>
-          <button onClick={openCreate}>+ Add Artifact</button>
+          {isCurator && <button onClick={openCreate}>+ Add Artifact</button>}
           <button type="button" className="ghost" onClick={handleLogout}>
             Logout
           </button>
@@ -363,14 +387,29 @@ export default function App() {
                     <span className="code-pill">{item.accession_no}</span>
                   </td>
                   <td>
-                    <button
-                      type="button"
-                      className="title-btn"
-                      onClick={() => setViewing(item)}
-                    >
-                      {item.title}
-                    </button>
-                    {item.era && <div className="sub-text">{item.era}</div>}
+                    <div className="artifact-cell">
+                      {item.image_path ? (
+                        <img
+                          src={`/api/${item.image_path}`}
+                          alt={item.title}
+                          className="artifact-thumb"
+                        />
+                      ) : (
+                        <div className="artifact-thumb placeholder" aria-hidden="true">
+                          No img
+                        </div>
+                      )}
+                      <div>
+                        <button
+                          type="button"
+                          className="title-btn"
+                          onClick={() => setViewing(item)}
+                        >
+                          {item.title}
+                        </button>
+                        {item.era && <div className="sub-text">{item.era}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td>{item.category}</td>
                   <td>{item.origin || '—'}</td>
@@ -390,20 +429,24 @@ export default function App() {
                       >
                         View
                       </button>
-                      <button
-                        type="button"
-                        className="ghost sm"
-                        onClick={() => openEdit(item)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="danger sm"
-                        onClick={() => handleDelete(item)}
-                      >
-                        Delete
-                      </button>
+                      {isCurator && (
+                        <>
+                          <button
+                            type="button"
+                            className="ghost sm"
+                            onClick={() => openEdit(item)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="danger sm"
+                            onClick={() => handleDelete(item)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -531,17 +574,47 @@ export default function App() {
                     placeholder="Historical background, materials, dimensions, or conservation notes..."
                   />
                 </div>
+                <div className="field full">
+                  <label htmlFor="artifact_image">Artifact Image (JPG, PNG, WEBP, GIF — max 5 MB)</label>
+                  <div className="upload-box">
+                    <input
+                      id="artifact_image"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      onChange={handleImageUpload}
+                      disabled={uploadingImage || saving}
+                    />
+                    {uploadingImage && <span className="sub-text">Uploading image to server...</span>}
+                    {form.image_path && (
+                      <div className="upload-preview-row">
+                        <img
+                          src={`/api/${form.image_path}`}
+                          alt="Artifact preview"
+                          className="upload-preview-img"
+                        />
+                        <button
+                          type="button"
+                          className="ghost sm"
+                          onClick={() => updateField('image_path', '')}
+                          disabled={saving || uploadingImage}
+                        >
+                          Remove Image
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
               <div className="modal-footer">
                 <button
                   type="button"
                   className="ghost"
                   onClick={() => setFormOpen(false)}
-                  disabled={saving}
+                  disabled={saving || uploadingImage}
                 >
                   Cancel
                 </button>
-                <button type="submit" disabled={saving}>
+                <button type="submit" disabled={saving || uploadingImage}>
                   {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Add Artifact'}
                 </button>
               </div>
@@ -564,6 +637,15 @@ export default function App() {
               </button>
             </div>
             <div className="modal-body">
+              {viewing.image_path && (
+                <div className="detail-image-wrap">
+                  <img
+                    src={`/api/${viewing.image_path}`}
+                    alt={viewing.title}
+                    className="detail-image"
+                  />
+                </div>
+              )}
               <div className="detail-grid">
                 <div className="detail-item">
                   <div className="label">Accession No.</div>
@@ -607,23 +689,35 @@ export default function App() {
                 </div>
               </div>
               <div className="modal-footer">
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => handleDelete(viewing)}
-                >
-                  Delete
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const item = viewing
-                    setViewing(null)
-                    openEdit(item)
-                  }}
-                >
-                  Edit Artifact
-                </button>
+                {isCurator ? (
+                  <>
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() => handleDelete(viewing)}
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const item = viewing
+                        setViewing(null)
+                        openEdit(item)
+                      }}
+                    >
+                      Edit Artifact
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() => setViewing(null)}
+                  >
+                    Close
+                  </button>
+                )}
               </div>
             </div>
           </div>
